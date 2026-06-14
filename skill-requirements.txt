@@ -1,0 +1,10 @@
+# Python packages baked into the container image for USE BY SKILLS.
+# These are NOT direct dependencies of the agentse-deepagent backend.
+# Add here when a new skill requires a package not already in pyproject.toml.
+#
+# How this works: packages listed here must be added to pyproject.toml so they
+# end up in /app/.venv. VPC-mode containers have no PyPI egress — all skill
+# deps must be pre-baked into the image and locked via uv.lock.
+#
+# Current skill deps:
+requests>=2.28          # se-jira: jira_client.py HTTP calls to Jira REST API

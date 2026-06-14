@@ -1,0 +1,18 @@
+- id: plain-text
+  prompt: "Say hello in one sentence."
+  expect_tools: []
+
+- id: web-search
+  prompt: "Search the web for the current AWS region count. Use the web_search tool."
+  expect_tools: ["web_search"]
+
+- id: file-execute
+  prompt: "List files under /skills using the execute tool."
+  expect_tools: ["execute"]
+
+- id: artifact-html
+  prompt: |
+    Create a self-contained HTML file at /home/user/output/parity.html with
+    a single <h1>Hello</h1>. Then emit the ARTIFACT: marker on its own line.
+  expect_tools: ["write_file"]
+  expect_artifacts: 1

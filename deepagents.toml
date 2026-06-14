@@ -1,0 +1,85 @@
+schema_version = "2"
+
+# Every string field below is resolved through the unified ref scheme:
+#   "env:NAME"       → read from os.environ at load time (pod restart to rotate)
+#   "file:/abs/path" → read from file at load time AND re-read per session
+#                      (CSI Secrets pattern — live rotation)
+# Anything else is taken as a literal value.
+
+[agent]
+# name comes from the operator (AGENT_NAME env). prompt_file is the
+# baked fallback; SYSTEM_PROMPT_REF overrides it at runtime (handled in
+# a later task).
+name        = "env:AGENT_NAME"
+prompt_file = "./AGENTS.md"
+persona     = ""
+
+[agent.backend]
+# LocalShellBackend knobs.
+virtual_mode = false                         # true routes FS writes to the virtual FS
+inherit_env  = true                          # false gives child processes a clean env
+
+[model]
+api_base               = "env?:BIFROST_BASE_URL"
+api_key_ref            = "env?:BIFROST_API_KEY"
+model_name             = "bedrock/global.anthropic.claude-opus-4-7"
+stream_chunk_timeout_s = 0
+# Sampling knobs — uncomment to override provider defaults.
+# temperature = 0.7
+# max_tokens defaults to 1024 in langchain-aws ChatBedrock when unset, which
+# truncates large tool calls (e.g. write_file content) mid-JSON and surfaces
+# as "content: Field required". Set it high enough for real file writes.
+max_tokens  = 8192
+# top_p       = 1.0
+# Auxiliary (cheap) model for OpenWebUI title/tag generation. Leave
+# empty to reuse the main model.
+aux_model_name  = ""
+aux_api_base    = ""
+aux_api_key_ref = ""
+
+# Platform paths. /mnt/work is the S3 Files mount path (AgentCore
+# filesystem-configurations); /skills is the operator skills mount (per-skill subPath — H2).
+[paths]
+home              = "/mnt/work"
+uploads           = "/mnt/work/uploads"
+outputs           = "/mnt/work/outputs"
+tool_results      = "/mnt/work/tool_results"
+artifact_root     = "/mnt/work"
+skills_shared     = "/mnt/skills"
+skills_agent      = "/mnt/skills"
+skills_scratchpad = "/mnt/work/skills-scratchpad"
+
+[server]
+# host/port are ignored under AgentCore — the BedrockAgentCoreApp SDK
+# binds 0.0.0.0:8080 unconditionally. Kept here for backward compat
+# with anything that still validates the schema (e.g. use-case toml
+# loaders that import the base Config class).
+host      = "0.0.0.0"
+port      = 8080
+aux_tasks = ["title_generation", "tags_generation"]
+
+[packages.system]
+extra = []
+
+[packages.npm]
+extra = []
+
+[packages.python]
+extra = []
+
+[[tools]]
+name = "web_search"
+
+# Skill-facing environment variables. The base image leaves these empty
+# — each use-case toml (e.g. agentse-deepagent-product-manager/) fills
+# in the vars its skills need.
+#
+#   [skills.env]      — literal, non-secret values (URLs, project keys)
+#   [skills.secrets]  — MUST use env:NAME or file:/path refs; literals
+#                        are rejected at load time
+#
+# See README.md and the platform docs (agentse-deepagents-harness-contract.md) for how skill env vars are wired.
+
+[skills.env]
+
+[skills.secrets]
